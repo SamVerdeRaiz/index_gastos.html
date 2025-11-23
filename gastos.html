@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recordatorios de Pagos</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f7f7f7; }
+    .card { background:white; padding:20px; border-radius:15px; box-shadow:0 4px 12px rgba(0,0,0,0.1); margin-bottom:20px; }
+    input, button, select { padding:10px; border-radius:8px; border:1px solid #ccc; width:100%; margin-top:10px; }
+    button { background:#6a5acd; color:white; border:none; cursor:pointer; }
+    button:hover { background:#5948c4; }
+  </style>
+</head>
+<body>
+  <h2>📅 Sistema de Recordatorios con Alerta por WhatsApp</h2>
+
+  <div class="card">
+    <h3>Agregar Pago</h3>
+    <label>Nombre de la persona</label>
+    <input id="nombre" placeholder="Ej. Samuel" />
+
+    <label>Número de WhatsApp</label>
+    <input id="telefono" placeholder="Ej. 5217203828732" />
+
+    <label>Descripción del pago</label>
+    <input id="descripcion" placeholder="Renta, luz, mantenimiento..." />
+
+    <label>Fecha del pago</label>
+    <input id="fecha" type="date" />
+
+    <button onclick="agregarPago()">Guardar pago</button>
+  </div>
+
+  <div class="card">
+    <h3>Pagos Guardados</h3>
+    <div id="listaPagos"></div>
+  </div>
+
+  <script>
+    let pagos = JSON.parse(localStorage.getItem("pagos")) || [];
+
+    function mostrarPagos() {
+      const cont = document.getElementById("listaPagos");
+      cont.innerHTML = "";
+
+      pagos.forEach((pago, index) => {
+        const diasRestantes = calcularDiasRestantes(pago.fecha);
+        cont.innerHTML += `
+          <div style='padding:10px; border-bottom:1px solid #ddd;'>
+            <strong>${pago.nombre}</strong> debe pagar <strong>${pago.descripcion}</strong> el <strong>${pago.fecha}</strong><br>
+            Faltan: ${diasRestantes} días
+          </div>
+        `;
+      });
+    }
+
+    function agregarPago() {
+      const nombre = document.getElementById("nombre").value;
+      const telefono = document.getElementById("telefono").value;
+      const descripcion = document.getElementById("descripcion").value;
+      const fecha = document.getElementById("fecha").value;
+
+      if (!nombre || !telefono || !descripcion || !fecha) {
+        alert("Completa todos los campos");
+        return;
+      }
+
+      const pago = { nombre, telefono, descripcion, fecha };
+      pagos.push(pago);
+      localStorage.setItem("pagos", JSON.stringify(pagos));
+      mostrarPagos();
+      alert("Pago guardado correctamente");
+    }
+
+    function calcularDiasRestantes(fechaPago) {
+      const hoy = new Date();
+      const fecha = new Date(fechaPago);
+      const diff = fecha - hoy;
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    }
+
+    // 🔔 Revisión automática cada minuto
+    setInterval(() => {
+      pagos.forEach(pago => {
+        const dias = calcularDiasRestantes(pago.fecha);
+
+        if (dias === 7) {
+          enviarWhatsApp(pago);
+        }
+      });
+    }, 60000);
+
+    function enviarWhatsApp(pago) {
+      const mensaje = encodeURIComponent(
+        `Hola ${pago.nombre}, falta 1 semana para tu pago: ${pago.descripcion}. Fecha límite: ${pago.fecha}`
+      );
+
+      const enlace = `https://wa.me/${pago.telefono}?text=${mensaje}`;
+
+      window.open(enlace, '_blank');
+    }
+
+    mostrarPagos();
+  </script>
+</body>
+</html>
